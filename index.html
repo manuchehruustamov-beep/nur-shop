@@ -346,18 +346,6 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #54aa
 @media(max-width:360px){.roulette-board{width:100%}.roulette-center{width:51%}.roulette-orb{width:18%;height:18%}}
 
 
-/* NUR SHOP — pink prize-card layout; keeps server-side spin logic intact */
-#wheelPage .roulette-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:390px;aspect-ratio:auto;min-height:0;padding:14px;margin:0 auto 14px;box-sizing:border-box;border-radius:24px;background:radial-gradient(ellipse at 15% 0%,#ff9ce8 0%,#b84bd1 34%,#54235f 72%,#24142f 100%);border:1px solid #ffb5ec;box-shadow:0 10px 30px #e84fc955,inset 0 0 35px #ffd1f233}
-#wheelPage .roulette-board:before,#wheelPage .roulette-board:after{display:none}
-#wheelPage .roulette-center{display:none!important}
-#wheelPage .roulette-orb{position:relative;left:auto!important;top:auto!important;transform:none!important;width:auto;height:108px;min-width:0;border-radius:16px;gap:7px;padding:8px;box-sizing:border-box;border:1px solid #ffd0f2;background:linear-gradient(155deg,#fff0faeF,#f4b8e8cc 55%,#a94ab7dd);box-shadow:0 5px 14px #35102e55,inset 0 1px 0 #fff;z-index:1}
-#wheelPage .roulette-orb img{width:62%;height:62%;object-fit:contain;filter:drop-shadow(0 3px 5px #7b286b66)}
-#wheelPage .roulette-orb .orb-fallback{font-size:30px;color:#9c267f;text-shadow:0 2px 8px #fff}
-#wheelPage .roulette-orb small{max-width:100%;font-size:clamp(9px,2.5vw,11px);color:#43143e;text-shadow:none;white-space:normal;overflow-wrap:anywhere}
-#wheelPage .roulette-orb.glowing{transform:scale(1.05)!important;border:2px solid #fff!important;filter:brightness(1.12);box-shadow:0 0 10px #fff,0 0 24px #ff8be4,0 0 38px #e72ab8,inset 0 0 18px #fff8!important;z-index:4}
-#wheelPage .roulette-orb.winner{transform:scale(1.04)!important;border:2px solid #fff!important;filter:brightness(1.15);box-shadow:0 0 12px #fff,0 0 28px #ff78d8,0 0 44px #e72ab8,inset 0 0 18px #fff8!important;z-index:5}
-@media(max-width:360px){#wheelPage .roulette-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}#wheelPage .roulette-orb{height:104px}}
-
 /* Details drawer under the static roulette */
 .roulette-details-trigger{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;max-width:340px;margin:12px auto 0;padding:13px 16px;border:1px solid #a85de0;border-radius:14px;background:linear-gradient(100deg,#21112f,#35164b);color:#f7eaff;font-weight:900;box-shadow:0 0 18px #9b4bd633}
 .roulette-details-trigger .trigger-icon{font-size:22px}
@@ -514,12 +502,18 @@ button:disabled{opacity:.55!important}input,textarea,select,.admin-form{backgrou
 <p class="wheel-subtitle" id="wheelSpinInfo">Открывай призы NUR SHOP: лента остановится на карточке с выигрышем.</p>
 <div class="roulette-price">Одна попытка — <strong id="wheelPriceLabel">199 ₽</strong></div>
 <div class="roulette-board" id="rouletteBoard" aria-label="Призы рулетки">
+ <div class="roulette-center">
+  <div class="roulette-account" id="wheelAccount1"><div class="account-placeholder">＋</div><span>АККАУНТ 1</span></div>
+  <div class="roulette-account" id="wheelAccount2"><div class="account-placeholder">＋</div><span>АККАУНТ 2</span></div>
+ </div>
 </div>
 <button class="action wheel-spin" id="wheelSpinButton" style="display:none" onclick="spinWheel()">✦ КРУТИТЬ ЗА 199 ₽</button>
 <button type="button" class="roulette-details-trigger" id="rouletteDetailsToggle" onclick="toggleRouletteDetails()" aria-expanded="false"><span class="trigger-icon">🎁</span><span>ПРИЗЫ И ИНФОРМАЦИЯ</span><span id="rouletteDetailsChevron">⌄</span></button>
 <div class="roulette-details-panel" id="rouletteDetailsPanel" aria-hidden="true">
  <h3>🎁 Все призы рулетки</h3>
  <div id="roulettePrizeDetails"></div>
+ <h3 style="margin-top:18px">👤 Аккаунты в центре рулетки</h3>
+ <div id="rouletteAccountDetails"></div>
 
 </div>
 <div class="wheel-result" id="wheelResult" aria-live="polite">Проверяем права администратора…<small>Стоимость попытки — 199 ₽ с внутреннего баланса.</small></div>
@@ -981,7 +975,9 @@ function renderRouletteBoard(){
  const board=document.getElementById('rouletteBoard');if(!board)return;
  board.querySelectorAll('.roulette-orb').forEach(x=>x.remove());
  wheelPrizes.slice(0,12).forEach((p,i)=>{
+  const angle=(Math.PI*2*i/12)-Math.PI/2;
   const node=document.createElement('div');node.className='roulette-orb';node.dataset.prizeIndex=String(i);
+  node.style.left=(50+41*Math.cos(angle))+'%';node.style.top=(50+41*Math.sin(angle))+'%';node.style.transform='translate(-50%,-50%)';
   node.innerHTML=(p.image_url?'<img src="'+escapeWalletText(p.image_url)+'" alt="">':'<span class="orb-fallback">✦</span>')+'<small>'+escapeWalletText(p.label)+'</small>';
   board.appendChild(node);
  });
