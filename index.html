@@ -1902,7 +1902,7 @@ async function loadFazerSupplierHeaderBalance(){
 function updateWalletUI(snapshot,isAdmin=false,prizes=null,config=null){
  if(prizes)applyWheelPrizes(prizes);
  if(config)applyWheelConfig(config);
- if(!snapshot)return;walletSnapshot=snapshot;walletIsAdmin=isAdmin===true;const adminEntry=document.getElementById("adminEntryButton");if(adminEntry)adminEntry.style.display=(walletIsAdmin||String(tg?.initDataUnsafe?.user?.id||'')==='8628245412')?"":"none";
+ if(!snapshot)return;walletSnapshot=snapshot;walletIsAdmin=isAdmin===true;renderWheelPurchaseButton();const adminEntry=document.getElementById("adminEntryButton");if(adminEntry)adminEntry.style.display=(walletIsAdmin||String(tg?.initDataUnsafe?.user?.id||'')==='8628245412')?"":"none";
  const spinButton=document.getElementById('wheelSpinButton');
  if(spinButton)spinButton.style.display='';
  const value=formatRuble(snapshot.balance||0);
