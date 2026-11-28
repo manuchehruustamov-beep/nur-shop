@@ -536,6 +536,12 @@ button:disabled{opacity:.55!important}input,textarea,select,.admin-form{backgrou
 
 <section class="page" id="adminPage">
 <div class="admin-head"><h2 class="section-title" style="margin:0;text-align:left">Админ-панель</h2><button onclick="adminLogout()">Выйти</button></div>
+<div class="panel" id="adminRetailPricesPanel">
+ <div class="admin-head"><h2 style="margin:0">💰 Управление розничными ценами</h2><button class="admin-secondary" type="button" onclick="loadAdminRetailPrices()">↻ Обновить</button></div>
+ <p class="muted">Меняй только цены для покупателей. Закупочная стоимость и старые заказы не изменяются.</p>
+ <div id="adminRetailPricesContent"><div class="empty">Нажми «Обновить», чтобы загрузить цены.</div></div>
+ <p class="muted" id="adminRetailPricesNotice" aria-live="polite"></p>
+</div>
 <div class="panel" id="fazerCatalogAdminPanel"><div class="admin-head"><h2 style="margin:0">🧩 FazerCards — каталог</h2><button class="admin-secondary" onclick="loadFazerAdminCategories()">↻ Обновить</button></div><p class="muted">Загрузи категории и предложения поставщика, установи розничную цену и синхронизируй товар с каталогом NUR SHOP. Синхронизация не отправляет заказ поставщику.</p><div class="info-card"><label>Категория FazerCards</label><select class="admin-form" id="fazerAdminCategory" onchange="loadFazerAdminOffers()"><option value="">Загружаем…</option></select><button class="action" onclick="loadFazerAdminCategories()">Загрузить категории</button></div><div id="fazerAdminOffers"><div class="empty">Выбери категорию поставщика.</div></div><p class="muted" id="fazerAdminNotice" aria-live="polite"></p></div>
 <div class="panel" id="fazerSupplierBalancePanel">
  <div class="admin-head"><h2 style="margin:0">💰 Баланс FazerCards</h2><button type="button" onclick="loadFazerSupplierBalance()">↻ Обновить</button></div>
@@ -1857,6 +1863,48 @@ async function walletApi(action,extra={}){
  const data=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(data.error||'Сервер временно недоступен.');
  return data;
+}
+let adminRetailPriceRows={catalog:[],vpn:[],offers:[],universal:[]};
+function adminPriceRow(kind,index,title,price,key,active){
+ const status=active===false?' · выключен':'';
+ return '<div class="admin-user-result" style="display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:8px;align-items:center"><div style="min-width:0"><b>'+escapeWalletText(title||'Без названия')+'</b><div class="muted">'+escapeWalletText(key||'')+status+'</div></div><div><input class="admin-form" id="adminPrice_'+kind+'_'+index+'" type="number" min="0.01" step="0.01" value="'+Number(price||0)+'" style="padding:9px 6px"><button class="admin-secondary" style="width:100%;margin-top:5px" onclick="saveAdminRetailPrice(\''+kind+'\','+index+')">Сохранить</button></div></div>';
+}
+async function loadAdminRetailPrices(){
+ const host=document.getElementById('adminRetailPricesContent'),notice=document.getElementById('adminRetailPricesNotice');if(!host)return;
+ host.innerHTML='<div class="empty">Загружаем розничные цены…</div>';notice.textContent='';
+ try{
+  const d=await walletApi('admin_prices_get');adminRetailPriceRows={catalog:d.catalog||[],vpn:d.vpn||[],offers:d.offers||[],universal:d.universal||[]};
+  let out='<h3>🎮 Товары каталога</h3>';
+  out+=adminRetailPriceRows.catalog.length?adminRetailPriceRows.catalog.map((x,i)=>adminPriceRow('catalog',i,x.title,x.price_rub,x.id,x.is_active)).join(''):'<div class="empty">Товаров каталога пока нет.</div>';
+  out+='<h3 style="margin-top:20px">🛡️ VPN-тарифы</h3>';
+  out+=adminRetailPriceRows.vpn.map((x,i)=>adminPriceRow('vpn',i,x.title,x.price_rub,x.id,x.is_active)).join('')||'<div class="empty">Тарифов нет.</div>';
+  out+='<h3 style="margin-top:20px">💎 FazerCards — предложения</h3>';
+  out+=adminRetailPriceRows.offers.map((x,i)=>adminPriceRow('offers',i,'Предложение '+x.offer_id,x.retail_price_rub,'Категория '+x.category_id,x.is_active)).join('')||'<div class="empty">Цены предложений ещё не сохранены. Их можно задавать в разделе FazerCards — каталог.</div>';
+  out+='<h3 style="margin-top:20px">🎁 Подарочные карты и ключи</h3>';
+  out+=adminRetailPriceRows.universal.map((x,i)=>adminPriceRow('universal',i,x.product_type+' · '+x.product_id,x.retail_price_rub,'Категория '+x.category_id,x.is_active)).join('')||'<div class="empty">Сохранённых цен пока нет.</div>';
+  out+='<h3 style="margin-top:20px">🎡 Платная рулетка</h3>';
+  out+='<div class="admin-user-result"><b>Стоимость вращения</b><input class="admin-form" id="adminWheelRetailPrice" type="number" min="0.01" step="0.01" value="'+Number(d.wheel?.spin_price||199)+'" style="margin-top:8px"><button class="action" onclick="saveAdminWheelRetailPrice()">Сохранить цену рулетки</button></div>';
+  host.innerHTML=out;notice.textContent='Цены загружены. Изменения сохраняются отдельно для каждого товара.';
+ }catch(e){host.innerHTML='<div class="empty">Не удалось загрузить цены.</div>';notice.textContent=e.message||'Ошибка загрузки';}
+}
+async function saveAdminRetailPrice(kind,index){
+ const rows=adminRetailPriceRows[kind];const row=rows?.[index];if(!row)return;
+ const input=document.getElementById('adminPrice_'+kind+'_'+index),notice=document.getElementById('adminRetailPricesNotice'),price=Number(input?.value);
+ if(!Number.isFinite(price)||price<=0||price>1000000){notice.textContent='Укажи цену от 0.01 до 1 000 000 ₽.';return;}
+ const payload={price};
+ if(kind==='catalog'){payload.kind='catalog';payload.id=row.id;}
+ else if(kind==='vpn'){payload.kind='vpn';payload.id=row.id;}
+ else if(kind==='offers'){payload.kind='offer';payload.category_id=row.category_id;payload.offer_id=row.offer_id;}
+ else if(kind==='universal'){payload.kind='universal';payload.product_type=row.product_type;payload.category_id=row.category_id;payload.product_id=row.product_id;}
+ else return;
+ notice.textContent='Сохраняем…';
+ try{await walletApi('admin_prices_save',payload);notice.textContent='Розничная цена сохранена.';await loadAdminRetailPrices();}
+ catch(e){notice.textContent=e.message||'Не удалось сохранить цену.';}
+}
+async function saveAdminWheelRetailPrice(){
+ const input=document.getElementById('adminWheelRetailPrice'),notice=document.getElementById('adminRetailPricesNotice'),price=Number(input?.value);
+ if(!Number.isFinite(price)||price<=0||price>100000){notice.textContent='Цена рулетки должна быть от 0.01 до 100 000 ₽.';return;}
+ notice.textContent='Сохраняем…';try{await walletApi('admin_prices_save',{kind:'wheel',price});notice.textContent='Цена рулетки сохранена.';await loadAdminRetailPrices();}catch(e){notice.textContent=e.message||'Не удалось сохранить цену.';}
 }
 let freeWheelCooldownInterval=null;
 function renderFreeWheelCooldown(){
