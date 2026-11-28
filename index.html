@@ -1349,7 +1349,8 @@ async function loadFreeFireCategoryTiles(){
   const data=await loadManualCatalogData();
   const dt=storefrontSettings.diamond_tile||{title:'Алмазы',image_url:''};
   const diamond='<button class="tile" style="border:0;background:transparent;padding:0;cursor:pointer" onclick="showCategoryProducts(&quot;Free Fire&quot;,'+escapeWalletText(JSON.stringify(dt.title||'Алмазы'))+')"><div class="tile-image">'+(dt.image_url?'<img src="'+fazerEscape(dt.image_url)+'" alt="">':'<div class="ff-art-wrap ff-art-diamond">'+freeFireCategoryArt('Алмазы')+'</div>')+'</div><span class="tile-label">'+fazerEscape(dt.title||'Алмазы')+'</span></button>';
-  const extra=data.categories.map(c=>'<button class="tile" style="border:0;background:transparent;padding:0;cursor:pointer" onclick="openManualCatalogCategory(\''+c.id+'\')"><div class="tile-image">'+(c.image_url?'<img src="'+fazerEscape(c.image_url)+'" alt="">':'<span style="font-size:42px">'+fazerEscape(c.icon||'🎮')+'</span>')+'</div><span class="tile-label">'+fazerEscape(c.title)+'</span></button>').join('');
+  const ffCategories=(data.categories||[]).filter(c=>!(/pubg\s*mobile/i.test(String(c.title||''))||String(c.slug||'').toLowerCase()==='pubg_mobile'));
+  const extra=ffCategories.map(c=>'<button class="tile" style="border:0;background:transparent;padding:0;cursor:pointer" onclick="openManualCatalogCategory(\''+c.id+'\')"><div class="tile-image">'+(c.image_url?'<img src="'+fazerEscape(c.image_url)+'" alt="">':'<span style="font-size:42px">'+fazerEscape(c.icon||'🎮')+'</span>')+'</div><span class="tile-label">'+fazerEscape(c.title)+'</span></button>').join('');
   tiles.innerHTML=diamond+extra;
  }catch(e){tiles.innerHTML='<div class="empty">'+fazerEscape(e.message||'Не удалось загрузить разделы')+'</div>';}
 }
@@ -2032,9 +2033,9 @@ nav.nav button{pointer-events:auto!important;touch-action:manipulation!important
 (function(){
  function restore(){
   try{
-   var host=document.getElementById('homeTiles');if(!host||host.children.length>=4)return;
+   var host=document.getElementById('homeTiles');if(!host||host.children.length>=3)return;
    host.innerHTML='';
-   var items=[{title:'FREE FIRE',icon:'⚡',target:'Free Fire'},{title:'BANER TT',icon:'🎵',target:'https://t.me/+no2Tl-ysru84YzRi'},{title:'WebVPN',icon:'🛡️',target:'Happ VPN'},{title:'FazerCards',icon:'🎁',target:'FazerCards'}];
+   var items=[{title:'FREE FIRE',icon:'⚡',target:'Free Fire'},{title:'BANER TT',icon:'🎵',target:'https://t.me/+no2Tl-ysru84YzRi'},{title:'HAPP',icon:'🛡️',target:'Happ VPN'}];
    items.forEach(function(x){
     var tile=x.target.indexOf('https://')===0?document.createElement('a'):document.createElement('button');
     if(tile.tagName==='A'){tile.href=x.target;tile.target='_blank';tile.rel='noopener';}
