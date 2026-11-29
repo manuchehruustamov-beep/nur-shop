@@ -519,7 +519,7 @@ button:disabled{opacity:.55!important}input,textarea,select,.admin-form{backgrou
 </div>
 <div id="wheelAccount1" style="display:none"></div><div id="wheelAccount2" style="display:none"></div>
 <button class="action wheel-spin" id="wheelSpinButton" style="display:none" onclick="spinWheel()">✦ КРУТИТЬ ЗА 199 ₽</button>
-<button type="button" class="roulette-details-trigger" id="rouletteDetailsToggle" onclick="toggleRouletteDetails()" aria-expanded="false"><span class="trigger-icon">🎁</span><span>ПРИЗЫ И ИНФОРМАЦИЯ</span><span id="rouletteDetailsChevron">⌄</span></button>
+<button type="button" class="roulette-details-trigger" id="rouletteDetailsToggle" onclick="toggleRouletteDetails()" aria-expanded="false"><span class="trigger-icon">🔥</span><span>ПРИЗЫ FREE FIRE</span><span id="rouletteDetailsChevron">⌄</span></button>
 <div class="roulette-details-panel" id="rouletteDetailsPanel" aria-hidden="true">
  <h3>🎁 Все призы рулетки</h3>
  <div id="roulettePrizeDetails"></div>
@@ -527,9 +527,9 @@ button:disabled{opacity:.55!important}input,textarea,select,.admin-form{backgrou
  <div id="rouletteAccountDetails"></div>
 
 </div>
-<div class="wheel-result" id="wheelResult" aria-live="polite">Проверяем права администратора…<small>Стоимость попытки — 199 ₽ с внутреннего баланса.</small></div>
+<div class="wheel-result" id="wheelResult" aria-live="polite"><small>Стоимость попытки — 199 ₽ с внутреннего баланса.</small></div>
 </div>
-<div class="panel wheel-prize-panel"><h2>Призы рулетки</h2><p class="muted">Эти призы отображаются в ленте рулетки. Настрой изображения, названия и шансы ниже.</p><div class="wheel-prize-list" id="wheelPrizeList"></div></div>
+
 </section>
 <section class="page" id="balancePage"><h2 class="section-title">Мой баланс</h2><p class="muted balance-intro">Выбери способ пополнения баланса</p><div id="manualPaymentMethods"><div class="empty">Загружаем способы оплаты…</div></div><div id="manualPaymentForm" style="display:none;margin-top:14px"><button type="button" class="payment-copy-btn" onclick="backToPaymentMethods()" style="margin-bottom:12px">← Назад к способам оплаты</button><div class="info-card"><b id="selectedPaymentTitle">Способ оплаты</b><div id="selectedPaymentDetails" class="payment-details" style="margin-top:10px"></div></div><label class="muted" for="manualTopupAmount">Сумма пополнения</label><input class="admin-form" id="manualTopupAmount" type="number" min="10" max="100000" step="0.01" inputmode="decimal" placeholder="Например, 500"><button type="button" class="payment-copy-btn" style="margin-top:8px;width:100%" id="copyTopupAmountBtn" onclick="copyTopupAmount()">Копировать сумму</button><label class="muted" for="manualTopupNote">Комментарий или номер операции перевода</label><input class="admin-form" id="manualTopupNote" maxlength="500" placeholder="Укажи номер операции или комментарий"><button class="action" id="manualTopupSubmit" onclick="submitManualTopup()">Я перевёл деньги — отправить заявку</button><p class="muted" id="manualTopupNotice" aria-live="polite"></p></div><div class="panel"><h2>⭐ Оплата Telegram Stars</h2><p class="muted">1 ⭐ = 2 ₽. Введи количество звёзд (от 10 до 10 000).</p><div class="promo-input-row"><input id="topupStarsAmount" type="number" min="10" max="10000" step="1" value="50" inputmode="numeric" oninput="updateTopupPreview()" placeholder="Количество ⭐"></div><div class="info-card" style="margin-top:12px"><span>Будет зачислено на баланс</span><strong id="topupRublePreview">100 ₽</strong></div><button class="action" id="topupPayButton" onclick="startTopup()">Оплатить ⭐ в Telegram</button><p class="muted" id="topupNotice">Счёт откроется в Telegram. Рубли будут зачислены только после подтверждения платежа сервером.</p></div></section>
 <section class="page" id="historyPage"><h2 class="section-title">История операций</h2><div class="panel"><h2>Пополнения и списания</h2><p class="history-caption">Все суммы указаны в российских рублях (₽).</p><div id="balanceHistory"><div class="empty">Операций пока нет</div></div></div><div class="panel"><h2>Выигрыши рулетки</h2><div id="wheelHistory" class="empty">Выигрышей пока нет</div></div><div class="panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2 style="margin:0">История заказов</h2><button class="admin-secondary" onclick="loadFazerTestOrderHistory()">↻ Обновить</button></div><div id="fazerTestOrderHistory" style="margin-top:12px"><div class="empty">Загрузка заказов…</div></div></div></section>
@@ -1023,13 +1023,33 @@ function toggleRouletteDetails(){
 }
 function renderRouletteDetails(){
  const prizes=document.getElementById('roulettePrizeDetails'),accounts=document.getElementById('rouletteAccountDetails');
- if(prizes)prizes.innerHTML=wheelPrizes.map((p,i)=>'<div class="roulette-detail-card">'+(p.image_url?'<img src="'+escapeWalletText(p.image_url)+'" alt="">':'<div class="roulette-details-empty">Фото не добавлено</div>')+'<div><b>'+(i+1)+'. '+escapeWalletText(p.label)+'</b><p>'+escapeWalletText(p.description||'Описание пока не добавлено.')+'</p></div></div>').join('');
- if(accounts)accounts.innerHTML=[1,2].map(slot=>{
-  const title=wheelConfig['account_'+slot+'_title']||'Аккаунт '+slot;
-  const description=wheelConfig['account_'+slot+'_description']||'Информация пока не добавлена.';
-  const url=wheelConfig['account_'+slot+'_image_url'];
-  return '<div class="roulette-detail-card account-detail">'+(url?'<img src="'+escapeWalletText(url)+'" alt="'+escapeWalletText(title)+'">':'<div class="roulette-details-empty">Фото не добавлено</div>')+'<div><b>'+escapeWalletText(title)+'</b><p>'+escapeWalletText(description)+'</p></div></div>';
+ if(!prizes)return;
+ const ordered=wheelPrizes.map((p,i)=>({p,i})).sort((a,b)=>{
+  const rank=label=>{
+   const t=String(label||'').toLowerCase().replace(/ё/g,'е');
+   if(/110\s*(алмаз|💎)/.test(t))return 0;
+   if(/ваучер.*(недел|week)|(недел|week).*ваучер/.test(t))return 1;
+   if(/ваучер.*light|light.*ваучер/.test(t))return 2;
+   return 10;
+  };
+  return rank(a.p.label)-rank(b.p.label)||a.i-b.i;
+ });
+ prizes.innerHTML=ordered.map(({p,i},position)=>{
+  const accountSlot=i===12?1:i===13?2:0;
+  const title=accountSlot?(wheelConfig['account_'+accountSlot+'_title']||p.label):p.label;
+  const description=accountSlot?(wheelConfig['account_'+accountSlot+'_description']||p.description||'Информация пока не добавлена.'):(p.description||'Описание пока не добавлено.');
+  const url=accountSlot?wheelConfig['account_'+accountSlot+'_image_url']:p.image_url;
+  const image=url?'<img src="'+escapeWalletText(url)+'" alt="'+escapeWalletText(title)+'">':'<div class="roulette-details-empty roulette-prize-icon">'+(accountSlot?'👑':wheelIcons[i]||'🎁')+'</div>';
+  return '<button type="button" class="roulette-detail-card roulette-prize-entry" aria-expanded="false" onclick="toggleRoulettePrizeInfo(this)">'+image+'<span class="roulette-prize-copy"><b>'+(position+1)+'. '+escapeWalletText(title)+'</b><span class="roulette-prize-info">'+escapeWalletText(description)+'</span><small>Нажми, чтобы посмотреть информацию</small></span></button>';
  }).join('');
+ if(accounts)accounts.innerHTML='';
+}
+function toggleRoulettePrizeInfo(button){
+ if(!button)return;
+ const open=button.classList.toggle('expanded');
+ button.setAttribute('aria-expanded',String(open));
+ const hint=button.querySelector('.roulette-prize-copy small');
+ if(hint)hint.textContent=open?'Нажми, чтобы скрыть':'Нажми, чтобы посмотреть информацию';
 }
 let freeWheelBusy=false;
 function renderFreeWheelStrip(winnerIndex){
@@ -2253,5 +2273,25 @@ nav.nav button{pointer-events:auto!important;touch-action:manipulation!important
  .paid-wheel-card .paid-wheel-strip-stage:before,
  .paid-wheel-card .paid-wheel-strip-stage:after{animation:none}
 }
+</style>
+
+
+
+<style id="paid-wheel-prize-catalog">
+/* Replace the old prize list with a compact Free Fire icon and tap-to-expand prize catalog. */
+.roulette-details-trigger{max-width:190px;min-height:54px;margin:12px auto 0;padding:10px 14px;border-radius:16px;gap:8px;background:linear-gradient(110deg,#24113b,#491b66);border-color:#b35cff;box-shadow:0 0 20px #a34cff55}
+.roulette-details-trigger .trigger-icon{font-size:25px;filter:drop-shadow(0 0 7px #ff8a32)}
+.roulette-details-panel{margin-top:10px}
+.roulette-details-panel h3{display:none}
+.roulette-detail-card.roulette-prize-entry{width:100%;box-sizing:border-box;display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:12px;padding:10px 4px;border:0;border-bottom:1px solid #70408b;border-radius:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.roulette-prize-entry img,.roulette-prize-entry .roulette-prize-icon{width:76px;height:76px;display:grid;place-items:center;object-fit:contain;border-radius:12px;border:1px solid #8f5ca9;background:#100b18;font-size:30px}
+.roulette-prize-copy{display:grid;gap:5px;min-width:0}
+.roulette-prize-copy b{color:#ffe5a4;margin:0}
+.roulette-prize-copy small{color:#bda5cc;font-size:10px}
+.roulette-prize-info{display:none;color:#e0d2e9;font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.roulette-prize-entry.expanded .roulette-prize-info{display:block}
+.roulette-prize-entry.expanded .roulette-prize-copy small{display:none}
+.roulette-prize-entry:active{background:#a34cff14}
+#wheelPage .wheel-result:has(small:only-child){min-height:0}
 </style>
 
