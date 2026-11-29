@@ -2145,3 +2145,30 @@ nav.nav button{pointer-events:auto!important;touch-action:manipulation!important
 })();
 </script>
 </body></html>
+
+<style id="paid-wheel-layout-polish">
+/* Paid roulette is the first focal point when the roulette page opens. */
+#wheelPage.active{display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:calc(100dvh - 142px);padding-top:8px;padding-bottom:12px}
+#wheelPage>.section-title{order:0;margin:2px 0 5px;font-size:19px;letter-spacing:1px;line-height:1.15}
+#wheelPage>.paid-wheel-card{order:1;width:100%;max-width:560px;align-self:center;margin:0 auto 8px;padding:13px 12px 12px;border-radius:22px}
+#wheelPage>.free-wheel-card{order:2;margin:8px 0 12px}
+#wheelPage>.wheel-prize-panel{order:3;margin-top:8px}
+.paid-wheel-card .wheel-kicker{font-size:8px;letter-spacing:1.2px;line-height:1.2;opacity:.88}
+.paid-wheel-card h3{font-size:15px!important;margin:5px 0!important;letter-spacing:.6px}
+.paid-wheel-card .wheel-subtitle{font-size:10px;line-height:1.35;margin:4px auto 7px;max-width:270px}
+.paid-wheel-card .roulette-price{font-size:14px;margin:6px auto 8px;gap:5px}
+.paid-wheel-card .roulette-price strong{font-size:20px}
+.paid-wheel-card .paid-wheel-strip-stage{margin:8px auto 9px;padding:16px 0 8px;border-color:#ed72c5;background:linear-gradient(180deg,#281326,#5b1e4c 48%,#281326);box-shadow:inset 0 0 26px #ff69c51c,0 8px 24px #0008}
+.paid-wheel-card .wheel-strip-viewport{padding:7px 0}
+.paid-wheel-card .wheel-strip-item{flex-basis:100px;width:100px;height:100px;border-color:#a84c91;background:linear-gradient(155deg,#6e2d61,#29152f);box-shadow:inset 0 0 15px #ff9de51a}
+.paid-wheel-card .wheel-strip-item .strip-label{font-size:9px}
+.paid-wheel-card .wheel-strip-item.winning{border-color:#ffe0f4;background:linear-gradient(155deg,#b83d91,#57205f);box-shadow:0 0 22px #ff75d5aa,inset 0 0 16px #fff4}
+.paid-wheel-card .wheel-strip-marker{border-top-color:#ffe3f5;filter:drop-shadow(0 2px 8px #ff4fbd)}
+.paid-wheel-card .wheel-strip-caption{font-size:7px;letter-spacing:.7px;color:#ffc5e8;padding:0 10px}
+.paid-wheel-card .wheel-spin{padding:12px;margin-top:4px;font-size:12px;max-width:260px;background:linear-gradient(100deg,#ff83cf,#b34de0);color:#260d27;box-shadow:0 0 20px #f05bb966}
+.paid-wheel-card .roulette-details-trigger{margin-top:7px;font-size:10px;padding:8px 10px}
+.paid-wheel-card .wheel-result{min-height:0;margin:8px 0 0;padding:9px;font-size:12px;border-color:#a84c91;background:#2b1530;color:#ffd2ee}
+.paid-wheel-card .wheel-result small{font-size:9px;color:#e8b9db}
+@media(max-height:720px){#wheelPage.active{min-height:0;justify-content:flex-start}#wheelPage>.section-title{margin-top:0}.paid-wheel-card .wheel-strip-item{flex-basis:88px;width:88px;height:88px}.paid-wheel-card .paid-wheel-strip-stage{margin:6px auto;padding:12px 0 6px}}
+@media(max-width:380px){#wheelPage{padding-left:14px;padding-right:14px}.paid-wheel-card{padding:11px 9px!important}.paid-wheel-card .wheel-strip-item{flex-basis:88px;width:88px;height:88px}}
+</style>
