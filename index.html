@@ -1025,14 +1025,15 @@ function renderRouletteDetails(){
  const prizes=document.getElementById('roulettePrizeDetails'),accounts=document.getElementById('rouletteAccountDetails');
  if(!prizes)return;
  const ordered=wheelPrizes.map((p,i)=>({p,i})).sort((a,b)=>{
-  const rank=label=>{
-   const t=String(label||'').toLowerCase().replace(/ё/g,'е');
-   if(/110\s*(алмаз|💎)/.test(t))return 0;
-   if(/ваучер.*(недел|week)|(недел|week).*ваучер/.test(t))return 1;
-   if(/ваучер.*light|light.*ваучер/.test(t))return 2;
+  const rank=item=>{
+   const t=String(item.p.label||'').toLowerCase().replace(/ё/g,'е');
+   if(item.i===12||item.i===13||/аккаунт/.test(t))return 0;
+   if(/110\s*(алмаз|💎)/.test(t))return 1;
+   if(/ваучер.*(недел|week)|(недел|week).*ваучер/.test(t))return 2;
+   if(/ваучер.*light|light.*ваучер/.test(t))return 3;
    return 10;
   };
-  return rank(a.p.label)-rank(b.p.label)||a.i-b.i;
+  return rank(a)-rank(b)||a.i-b.i;
  });
  prizes.innerHTML=ordered.map(({p,i},position)=>{
   const accountSlot=i===12?1:i===13?2:0;
