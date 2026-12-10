@@ -24,7 +24,7 @@ nav{position:fixed;z-index:5;bottom:0;left:0;right:0;padding:10px 20px calc(10px
 </head>
 <body>
 <div class="wrap">
-<header><div class="brand"><div class="logo">▶</div><div><strong>NUR CINEMA</strong><small>КИНОТЕАТР В TELEGRAM</small></div></div><button class="admin-btn" id="adminOpen">Админ</button></header>
+<header><div class="brand"><div class="logo">▶</div><div><strong>NUR CINEMA</strong><small>КИНОТЕАТР В TELEGRAM</small></div></div><button class="admin-btn" id="adminOpen" hidden>Админ</button></header>
 <section class="hero"><div class="eyebrow">СМОТРИ В ОДНОМ МЕСТЕ</div><h1>ТВОЁ КИНО<br>НАЧИНАЕТСЯ ЗДЕСЬ</h1><p>Выбирай фильм из каталога и смотри прямо в приложении.</p></section>
 <div class="toolbar"><input class="search" id="search" placeholder="⌕  Найти фильм..." autocomplete="off"></div>
 <div class="filters" id="filters"><button class="filter active" data-category="all">Все фильмы</button></div>
@@ -33,21 +33,21 @@ nav{position:fixed;z-index:5;bottom:0;left:0;right:0;padding:10px 20px calc(10px
 </div>
 <nav><button class="active" onclick="window.scrollTo({top:0,behavior:'smooth'})">⌂ Главная</button><button onclick="document.getElementById('search').focus()">⌕ Поиск</button></nav>
 <div class="overlay" id="playerModal"><div class="dialog"><div class="dialog-head"><strong>Просмотр фильма</strong><button class="close" data-close="playerModal">×</button></div><div class="player" id="playerFrame"></div><div class="details"><h2 id="playerTitle"></h2><p id="playerDescription"></p></div></div></div>
-<div class="overlay" id="adminModal"><div class="dialog"><div class="dialog-head"><strong>Управление фильмами</strong><button class="close" data-close="adminModal">×</button></div><div class="form"><div id="adminLoginBox"><p class="notice">Вход администратора. Пароль хранится только на сервере и не должен совпадать с паролями от других аккаунтов.</p><label for="adminPassword">Пароль администратора</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Введи пароль администратора"><button class="primary" id="adminLogin">Войти в админ-панель</button><div id="adminLoginNotice" class="notice"></div></div><div id="adminTools" hidden><p class="notice">Вставь YouTube-ссылку. Название и постер загрузятся автоматически, фильм появится в общем каталоге.</p><label for="youtubeUrl">Ссылка на YouTube</label><input id="youtubeUrl" placeholder="https://youtube.com/watch?v=..."><label for="filmDescription">Описание (необязательно)</label><textarea id="filmDescription" placeholder="Краткое описание фильма"></textarea><label for="filmCategory">Категория</label><input id="filmCategory" value="Фильмы" maxlength="60"><label for="filmYear">Год выпуска (необязательно)</label><input id="filmYear" type="number" min="1888" max="2030" placeholder="2026"><button class="primary" id="loadMeta">Добавить фильм в каталог</button><div id="metaPreview" class="notice"></div><div class="notice" id="adminNotice">Фильмы сохраняются в общей базе NUR CINEMA и отображаются всем зрителям.</div><h3 style="font-size:13px;margin:24px 0 8px">Фильмы в каталоге</h3><div id="adminFilmList"></div></div></div></div></div>
+<div class="overlay" id="adminModal"><div class="dialog"><div class="dialog-head"><strong>Управление фильмами</strong><button class="close" data-close="adminModal">×</button></div><div class="form"><div id="adminLoginBox" hidden></div></div><div id="adminTools" hidden><p class="notice">Вставь YouTube-ссылку. Название и постер загрузятся автоматически, фильм появится в общем каталоге.</p><label for="youtubeUrl">Ссылка на YouTube</label><input id="youtubeUrl" placeholder="https://youtube.com/watch?v=..."><label for="filmDescription">Описание (необязательно)</label><textarea id="filmDescription" placeholder="Краткое описание фильма"></textarea><label for="filmCategory">Категория</label><input id="filmCategory" value="Фильмы" maxlength="60"><label for="filmYear">Год выпуска (необязательно)</label><input id="filmYear" type="number" min="1888" max="2030" placeholder="2026"><button class="primary" id="loadMeta">Добавить фильм в каталог</button><div id="metaPreview" class="notice"></div><div class="notice" id="adminNotice">Фильмы сохраняются в общей базе NUR CINEMA и отображаются всем зрителям.</div><h3 style="font-size:13px;margin:24px 0 8px">Фильмы в каталоге</h3><div id="adminFilmList"></div></div></div></div></div>
 <script>
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#080b14');tg.setBackgroundColor('#080b14')}catch(e){}}
 const SUPABASE_URL='https://dfonsybvktrgwryovmua.supabase.co';
 const SUPABASE_KEY='sb_publishable_YbSIIwYKnMGqUBbhB62v2A_-756p1MO';
 const $=id=>document.getElementById(id);
-let films=[];let isAdmin=false;let adminPassword='';let activeCategory='all';
+let films=[];let isAdmin=false;let activeCategory='all';
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function api(action,extra={}) {
   if(!tg?.initData) throw new Error('Открой NUR CINEMA через Telegram, чтобы загрузить каталог.');
   const response=await fetch(SUPABASE_URL+'/functions/v1/nur-cinema',{
     method:'POST',
     headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},
-    body:JSON.stringify({action,initData:tg.initData,adminPassword,...extra})
+    body:JSON.stringify({action,initData:tg.initData,...extra})
   });
   const data=await response.json().catch(()=>({}));
   if(!response.ok||data.error) throw new Error(data.error||'Ошибка сервера: '+response.status);
@@ -77,13 +77,12 @@ function closeModal(id){$(id).classList.remove('show');if(id==='playerModal')$('
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
 document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeModal(o.id)}));
 $('search').addEventListener('input',render);
-$('adminOpen').onclick=async()=>{$('adminModal').classList.add('show');$('adminLoginBox').hidden=isAdmin;$('adminTools').hidden=!isAdmin;if(isAdmin)await renderAdmin()};
-$('adminLogin').onclick=async()=>{adminPassword=$('adminPassword').value;try{const data=await api('list');if(!data.is_admin)throw new Error('Пароль не подошёл. Проверь пароль администратора.');isAdmin=true;$('adminLoginBox').hidden=true;$('adminTools').hidden=false;$('adminLoginNotice').textContent='Вход выполнен.';await renderAdmin()}catch(e){adminPassword='';$('adminLoginNotice').textContent=e.message}};
+$('adminOpen').onclick=async()=>{$('adminModal').classList.add('show');$('adminLoginBox').hidden=true;$('adminTools').hidden=!isAdmin;if(isAdmin)await renderAdmin()};
 async function load(){
   $('films').innerHTML='<div class="empty"><b>Загружаем кинотеатр…</b>Подключаем каталог NUR CINEMA.</div>';
   try{
     const data=await api('list');films=data.films||[];isAdmin=!!data.is_admin;
-    if(isAdmin){$('adminOpen').hidden=false;$('adminLoginBox').hidden=true;$('adminTools').hidden=false;}
+    $('adminOpen').hidden=!isAdmin;$('adminLoginBox').hidden=true;$('adminTools').hidden=!isAdmin;
     renderFilters();render();
   }catch(e){
     $('films').innerHTML='<div class="empty"><b>Не удалось загрузить каталог</b>'+safe(e.message)+'</div>';
