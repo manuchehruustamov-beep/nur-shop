@@ -101,7 +101,6 @@ $('loadMeta').onclick=async()=>{
     await renderAdmin();
   }catch(e){notice.textContent=e.message}
 };
-$('saveFilm').disabled=true;
 async function renderAdmin(){
   if(!isAdmin)return;
   try{
