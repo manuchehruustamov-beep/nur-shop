@@ -24,35 +24,94 @@ nav{position:fixed;z-index:5;bottom:0;left:0;right:0;padding:10px 20px calc(10px
 </head>
 <body>
 <div class="wrap">
-<header><div class="brand"><div class="logo">▶</div><div><strong>NUR CINEMA</strong><small>КИНОТЕАТР В TELEGRAM</small></div></div><button class="admin-btn" id="adminOpen">Админ</button></header>
+<header><div class="brand"><div class="logo">▶</div><div><strong>NUR CINEMA</strong><small>КИНОТЕАТР В TELEGRAM</small></div></div><button class="admin-btn" id="adminOpen" hidden>Админ</button></header>
 <section class="hero"><div class="eyebrow">СМОТРИ В ОДНОМ МЕСТЕ</div><h1>ТВОЁ КИНО<br>НАЧИНАЕТСЯ ЗДЕСЬ</h1><p>Выбирай фильм из каталога и смотри прямо в приложении.</p></section>
 <div class="toolbar"><input class="search" id="search" placeholder="⌕  Найти фильм..." autocomplete="off"></div>
-<div class="filters"><button class="filter active" data-filter="all">Все фильмы</button><button class="filter" data-filter="new">Новинки</button><button class="filter" data-filter="popular">Популярное</button></div>
+<div class="filters" id="filters"><button class="filter active" data-category="all">Все фильмы</button></div>
 <div class="section-head"><h2>Каталог фильмов</h2><span id="filmCount">0 ФИЛЬМОВ</span></div>
 <div class="grid" id="films"></div>
 </div>
 <nav><button class="active" onclick="window.scrollTo({top:0,behavior:'smooth'})">⌂ Главная</button><button onclick="document.getElementById('search').focus()">⌕ Поиск</button></nav>
 <div class="overlay" id="playerModal"><div class="dialog"><div class="dialog-head"><strong>Просмотр фильма</strong><button class="close" data-close="playerModal">×</button></div><div class="player" id="playerFrame"></div><div class="details"><h2 id="playerTitle"></h2><p id="playerDescription"></p></div></div></div>
-<div class="overlay" id="adminModal"><div class="dialog"><div class="dialog-head"><strong>Управление фильмами</strong><button class="close" data-close="adminModal">×</button></div><div class="form"><p class="notice">Черновой экран добавления фильмов. Ссылку YouTube можно вставить ниже — название и обложка подставятся автоматически.</p><label for="youtubeUrl">Ссылка на YouTube</label><input id="youtubeUrl" placeholder="https://youtube.com/watch?v=..."><label for="filmDescription">Описание (необязательно)</label><textarea id="filmDescription" placeholder="Краткое описание фильма"></textarea><button class="primary" id="loadMeta">Получить название и обложку</button><div id="metaPreview" class="notice"></div><button class="primary" id="saveFilm" disabled>Добавить фильм в каталог</button><div class="notice" id="adminNotice">На этом первом этапе список сохраняется только в браузере этого устройства. Для общего каталога всех зрителей следующим шагом подключим защищённое хранение в Supabase.</div><h3 style="font-size:13px;margin:24px 0 8px">Фильмы в каталоге</h3><div id="adminFilmList"></div></div></div></div>
+<div class="overlay" id="adminModal"><div class="dialog"><div class="dialog-head"><strong>Управление фильмами</strong><button class="close" data-close="adminModal">×</button></div><div class="form"><p class="notice">Черновой экран добавления фильмов. Ссылку YouTube можно вставить ниже — название и обложка подставятся автоматически.</p><label for="youtubeUrl">Ссылка на YouTube</label><input id="youtubeUrl" placeholder="https://youtube.com/watch?v=..."><label for="filmDescription">Описание (необязательно)</label><textarea id="filmDescription" placeholder="Краткое описание фильма"></textarea><label for="filmCategory">Категория</label><input id="filmCategory" value="Фильмы" maxlength="60"><label for="filmYear">Год выпуска (необязательно)</label><input id="filmYear" type="number" min="1888" max="2030" placeholder="2026"><button class="primary" id="loadMeta">Получить название и обложку</button><div id="metaPreview" class="notice"></div><button class="primary" id="saveFilm" disabled>Добавить фильм в каталог</button><div class="notice" id="adminNotice">Фильмы сохраняются в общей базе NUR CINEMA и отображаются всем зрителям. Управление доступно только администратору Telegram.</div><h3 style="font-size:13px;margin:24px 0 8px">Фильмы в каталоге</h3><div id="adminFilmList"></div></div></div></div>
 <script>
-const tg=window.Telegram?.WebApp; if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#080b14');tg.setBackgroundColor('#080b14')}catch(e){}}
-const STORE='nur_cinema_films_v1';let films=[];let pending=null;let activeFilter='all';
+const tg=window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#080b14');tg.setBackgroundColor('#080b14')}catch(e){}}
+const SUPABASE_URL='https://dfonsybvktrgwryovmua.supabase.co';
+const SUPABASE_KEY='sb_publishable_YbSIIwYKnMGqUBbhB62v2A_-756p1MO';
 const $=id=>document.getElementById(id);
-function getId(raw){try{const u=new URL(raw);if(u.hostname==='youtu.be')return u.pathname.split('/').filter(Boolean)[0]||'';if(u.searchParams.get('v'))return u.searchParams.get('v');const m=u.pathname.match(/\/(?:embed|shorts|live)\/([\w-]{6,})/);return m?m[1]:''}catch(e){return''}}
+let films=[];let isAdmin=false;let activeCategory='all';
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function load(){try{films=JSON.parse(localStorage.getItem(STORE)||'[]')}catch(e){films=[]}render()}
-function persist(){localStorage.setItem(STORE,JSON.stringify(films));render();renderAdmin()}
-function render(){const q=$('search').value.trim().toLowerCase();const list=films.filter(f=>(activeFilter==='all'||f.tag===activeFilter)&&(!q||(f.title+' '+f.description).toLowerCase().includes(q)));$('filmCount').textContent=films.length+' ФИЛЬМОВ';$('films').innerHTML=list.length?list.map(f=>'<article class="film" data-film="'+safe(f.id)+'"><div class="poster"><img loading="lazy" src="'+safe(f.thumbnail)+'" alt=""><span class="playmark">▶</span></div><div class="film-info"><div class="film-title">'+safe(f.title)+'</div><div class="film-meta">▶ Смотреть в NUR CINEMA</div></div></article>').join(''):'<div class="empty"><b>Каталог пока пуст</b>Добавь первый фильм через панель администратора.</div>';document.querySelectorAll('.film').forEach(el=>el.addEventListener('click',()=>openFilm(el.dataset.film)))}
-function openFilm(id){const f=films.find(x=>x.id===id);if(!f)return;$('playerTitle').textContent=f.title;$('playerDescription').textContent=f.description||'Приятного просмотра!';$('playerFrame').innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(f.id)+'?autoplay=1&playsinline=1&rel=0" title="'+safe(f.title)+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';$('playerModal').classList.add('show')}
+async function api(action,extra={}) {
+  if(!tg?.initData) throw new Error('Открой NUR CINEMA через Telegram, чтобы загрузить каталог.');
+  const response=await fetch(SUPABASE_URL+'/functions/v1/nur-cinema',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},
+    body:JSON.stringify({action,initData:tg.initData,...extra})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||data.error) throw new Error(data.error||'Ошибка сервера: '+response.status);
+  return data;
+}
+function videoId(f){return f.youtube_video_id||f.id}
+function renderFilters(){
+  const categories=[...new Set(films.map(f=>f.category||'Фильмы'))];
+  const all=['all',...categories];
+  $('filters').innerHTML=all.map(c=>'<button class="filter '+(activeCategory===c?'active':'')+'" data-category="'+safe(c)+'">'+(c==='all'?'Все фильмы':safe(c))+'</button>').join('');
+  document.querySelectorAll('[data-category]').forEach(b=>b.onclick=()=>{activeCategory=b.dataset.category;renderFilters();render()});
+}
+function render(){
+  const q=$('search').value.trim().toLowerCase();
+  const list=films.filter(f=>(activeCategory==='all'||(f.category||'Фильмы')===activeCategory)&&(!q||((f.title||'')+' '+(f.description||'')).toLowerCase().includes(q)));
+  $('filmCount').textContent=films.length+' ФИЛЬМОВ';
+  $('films').innerHTML=list.length?list.map(f=>'<article class="film" data-film="'+safe(f.id)+'"><div class="poster"><img loading="lazy" src="'+safe(f.thumbnail_url)+'" alt="'+safe(f.title)+'"><span class="playmark">▶</span></div><div class="film-info"><div class="film-title">'+safe(f.title)+'</div><div class="film-meta">'+safe(f.category||'Фильмы')+(f.release_year?' · '+safe(f.release_year):'')+'</div></div></article>').join(''):'<div class="empty"><b>'+(q?'Ничего не найдено':'Каталог пока пуст')+'</b>'+(q?'Попробуй изменить запрос.':'Скоро здесь появятся фильмы.')+'</div>';
+  document.querySelectorAll('.film').forEach(el=>el.addEventListener('click',()=>openFilm(el.dataset.film)));
+}
+function openFilm(id){
+  const f=films.find(x=>x.id===id);if(!f)return;
+  $('playerTitle').textContent=f.title;$('playerDescription').textContent=f.description||'Приятного просмотра!';
+  $('playerFrame').innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(f.youtube_video_id)+'?autoplay=1&playsinline=1&rel=0" title="'+safe(f.title)+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+  $('playerModal').classList.add('show');
+}
 function closeModal(id){$(id).classList.remove('show');if(id==='playerModal')$('playerFrame').innerHTML=''}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
 document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeModal(o.id)}));
 $('search').addEventListener('input',render);
-document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');activeFilter=b.dataset.filter;render()});
-$('adminOpen').onclick=()=>{$('adminModal').classList.add('show');renderAdmin()};
-$('loadMeta').onclick=async()=>{const url=$('youtubeUrl').value.trim(),id=getId(url),notice=$('metaPreview');if(!id){notice.textContent='Не удалось распознать ссылку. Вставь обычную ссылку YouTube, youtu.be, Shorts или embed.';return}notice.textContent='Получаем название и обложку…';$('saveFilm').disabled=true;try{const r=await fetch('https://www.youtube.com/oembed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+id)+'&format=json');if(!r.ok)throw new Error('YouTube не вернул данные. Проверь ссылку и доступность видео.');const d=await r.json();pending={id,title:d.title||'Без названия',thumbnail:d.thumbnail_url||'https://img.youtube.com/vi/'+id+'/hqdefault.jpg',description:$('filmDescription').value.trim(),tag:'new'};notice.textContent='Найдено: '+pending.title+' · '+(d.author_name||'YouTube');$('saveFilm').disabled=false}catch(e){pending={id,title:'Видео YouTube',thumbnail:'https://img.youtube.com/vi/'+id+'/hqdefault.jpg',description:$('filmDescription').value.trim(),tag:'new'};notice.textContent=(e.message||'Не удалось получить данные')+' Можно добавить по обложке YouTube, название потом отредактируем.';$('saveFilm').disabled=false}};
-$('saveFilm').onclick=()=>{if(!pending)return;films.unshift(pending);persist();pending=null;$('youtubeUrl').value='';$('filmDescription').value='';$('metaPreview').textContent='Фильм добавлен в локальный черновой каталог.';$('saveFilm').disabled=true};
-function renderAdmin(){$('adminFilmList').innerHTML=films.length?films.map(f=>'<div class="admin-film"><img src="'+safe(f.thumbnail)+'"><span>'+safe(f.title)+'</span><button class="delete" data-delete="'+safe(f.id)+'">Удалить</button></div>').join(''):'<div class="notice">Пока нет добавленных фильмов.</div>';document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{films=films.filter(f=>f.id!==b.dataset.delete);persist()})}
+$('adminOpen').onclick=async()=>{$('adminModal').classList.add('show');await renderAdmin()};
+async function load(){
+  $('films').innerHTML='<div class="empty"><b>Загружаем кинотеатр…</b>Подключаем каталог NUR CINEMA.</div>';
+  try{
+    const data=await api('list');films=data.films||[];isAdmin=!!data.is_admin;
+    $('adminOpen').hidden=!isAdmin;
+    renderFilters();render();
+  }catch(e){
+    $('films').innerHTML='<div class="empty"><b>Не удалось загрузить каталог</b>'+safe(e.message)+'</div>';
+    $('filmCount').textContent='—';
+  }
+}
+$('loadMeta').onclick=async()=>{
+  const url=$('youtubeUrl').value.trim(),notice=$('metaPreview');
+  if(!url){notice.textContent='Вставь ссылку YouTube.';return}
+  notice.textContent='Проверяем видео и получаем оригинальное название и обложку…';
+  $('saveFilm').disabled=true;
+  try{
+    const result=await api('add',{youtubeUrl:url,description:$('filmDescription').value.trim(),category:$('filmCategory').value.trim()||'Фильмы',releaseYear:$('filmYear').value||null});
+    const f=result.film;films.unshift(f);renderFilters();render();
+    notice.textContent='Фильм «'+f.title+'» добавлен в общий каталог.';
+    $('youtubeUrl').value='';$('filmDescription').value='';$('filmYear').value='';
+    await renderAdmin();
+  }catch(e){notice.textContent=e.message}
+};
+$('saveFilm').disabled=true;
+async function renderAdmin(){
+  if(!isAdmin)return;
+  try{
+    const data=await api('admin_list');const list=data.films||[];
+    $('adminFilmList').innerHTML=list.length?list.map(f=>'<div class="admin-film"><img src="'+safe(f.thumbnail_url)+'"><span>'+safe(f.title)+'<br><small style="color:#91a5c1">'+(f.is_published?'Опубликован':'Скрыт')+'</small></span><button class="secondary" data-publish="'+safe(f.id)+'" data-state="'+String(!!f.is_published)+'">'+(f.is_published?'Скрыть':'Показать')+'</button><button class="delete" data-delete="'+safe(f.id)+'">Удалить</button></div>').join(''):'<div class="notice">Пока нет добавленных фильмов.</div>';
+    document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Удалить фильм из каталога?'))return;try{await api('delete',{id:b.dataset.delete});films=films.filter(f=>f.id!==b.dataset.delete);renderFilters();render();await renderAdmin()}catch(e){alert(e.message)}});
+    document.querySelectorAll('[data-publish]').forEach(b=>b.onclick=async()=>{try{const published=b.dataset.state!=='true';await api('publish',{id:b.dataset.publish,published});await load();await renderAdmin()}catch(e){alert(e.message)}});
+  }catch(e){$('adminFilmList').textContent=e.message}
+}
 load();
 </script>
 </body></html>
